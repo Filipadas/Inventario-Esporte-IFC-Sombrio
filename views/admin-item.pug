@@ -1,0 +1,87 @@
+extends layout
+
+block content
+  main.admin-page
+    section.admin-panel(aria-labelledby='admin-title')
+      a.admin-back(href='/') ← Voltar ao inventário
+      .admin-panel-heading
+        p.eyebrow GERENCIAR INVENTÁRIO
+        h1#admin-title= item ? 'Editar item' : 'Cadastrar item'
+        p Campos não informados serão exibidos como um traço.
+      form#admin-item-form(data-item-id=item ? item.id : '', data-current-image=item && item.imageContentType ? '/api/items/' + item.id + '/image' : '')
+        .admin-form-grid
+          div.admin-form-full
+            label.form-label(for='item-name') Item
+            input#item-name.form-input(name='item', maxlength='200', placeholder='Ex.: Bola de treino', required, value=item ? item.item : '')
+          div
+            label.form-label(for='item-quantity') Quantidade
+            input#item-quantity.form-input(name='quantity', maxlength='30', placeholder='Ex.: 2', value=item ? item.quantity : '')
+          div
+            label.form-label(for='item-category') Categoria
+            select#item-category.form-input(name='category', required)
+              option(value='', disabled, selected=!item) Selecione uma categoria
+              each category in categories
+                if category !== 'Geral'
+                  option(value=category, selected=item && item.category === category)= category
+          div
+            label.form-label(for='item-brand') Marca
+            input#item-brand.form-input(name='brand', maxlength='200', value=item ? item.brand : '')
+          div
+            label.form-label(for='item-model') Modelo
+            input#item-model.form-input(name='model', maxlength='200', value=item ? item.model : '')
+          div.admin-form-full
+            label.form-label(for='item-location') Armário / prateleira
+            input#item-location.form-input(name='location', maxlength='200', placeholder='Ex.: Armário 2, prateleira superior', value=item ? item.location : '')
+          div.admin-form-full.image-field
+            span.form-label Foto do item
+            .image-actions
+              label.button.button-outline(for='item-image') Escolher arquivo
+              input#item-image(type='file', accept='image/jpeg,image/png,image/webp', hidden)
+              label.button.button-outline(for='item-camera') Tirar foto
+              input#item-camera(type='file', accept='image/jpeg,image/png,image/webp', capture='environment', hidden)
+            p.form-hint JPEG, PNG ou WEBP; até 5 MB. No celular, use “Tirar foto” para abrir a câmera.
+            .image-preview-container#image-preview-container(hidden=!(item && item.imageContentType))
+              img#image-preview(src=item && item.imageContentType ? '/api/items/' + item.id + '/image' : '', alt=item ? 'Foto de ' + item.item : 'Pré-visualização da foto')
+              if item && item.imageContentType
+                label.remove-image-option
+                  input#remove-item-image(type='checkbox', name='removeImage', value='true')
+                  span Remover foto atual
+          div.admin-form-full
+            label.form-label(for='item-notes') Observações
+            textarea#item-notes.form-input(name='notes', maxlength='200', rows='4')= item ? item.notes : ''
+        p.form-error#admin-form-error(role='alert')
+        p.form-success#admin-form-success(role='status', aria-live='polite')
+        .admin-form-actions
+          a.button.button-outline(href='/') Cancelar
+          button.button.button-primary(type='submit')= item ? 'Salvar alterações' : 'Cadastrar item'
+      section.admin-list-preview(aria-labelledby='item-list-preview-title')
+        .admin-list-preview-heading
+          p.eyebrow PRÉVIA
+          h2#item-list-preview-title Como aparecerá na lista
+          p.admin-preview-description Atualizada automaticamente conforme você preenche o formulário.
+        .admin-list-preview-frame
+          table.admin-list-preview-table(aria-label='Prévia do item na lista geral')
+            thead
+              tr
+                th Quantidade
+                th Item
+                th Marca
+                th Modelo
+                th Categoria
+                th Observações
+                th Armário / prateleira
+            tbody
+              tr
+                td#preview-item-quantity —
+                td.item-name
+                  .item-cell
+                    img#preview-item-image.item-thumbnail(src='', alt='', hidden)
+                    span#preview-item-name —
+                td#preview-item-brand —
+                td#preview-item-model —
+                td#preview-item-category —
+                td#preview-item-notes —
+                td#preview-item-location —
+      p.admin-form-note Os campos de marca, modelo, quantidade, observações e localização são opcionais.
+block pageScripts
+  script(src='/javascripts/admin-forms.js', defer)

@@ -1,0 +1,26 @@
+extends layout
+
+block content
+  main.admin-page
+    section.admin-panel.admin-panel-narrow(aria-labelledby='admin-title')
+      a.admin-back(href='/') ← Voltar ao inventário
+      .admin-panel-heading
+        p.eyebrow ACESSO RESTRITO
+        h1#admin-title Criar administrador
+        p Conta criada por #{username}. Não há cadastro público no sistema.
+      form#admin-account-form
+        label.form-label(for='new-admin-username') Usuário
+        input#new-admin-username.form-input(name='username', autocomplete='off', minlength='3', maxlength='40', pattern='[a-zA-Z0-9._-]+', required)
+        p.form-hint Use de 3 a 40 caracteres: letras, números, ponto, hífen ou sublinhado.
+        label.form-label(for='new-admin-password') Senha
+        input#new-admin-password.form-input(name='password', type='password', autocomplete='new-password', minlength='8', maxlength='128', required)
+        label.form-label(for='new-admin-confirm-password') Confirmar senha
+        input#new-admin-confirm-password.form-input(name='confirmPassword', type='password', autocomplete='new-password', minlength='8', maxlength='128', required)
+        p.form-hint Mínimo de 8 caracteres.
+        p.form-error#admin-form-error(role='alert')
+        p.form-success#admin-form-success(role='status', aria-live='polite')
+        .admin-form-actions
+          a.button.button-outline(href='/') Cancelar
+          button.button.button-primary(type='submit') Criar administrador
+block pageScripts
+  script(src='/javascripts/admin-forms.js', defer)

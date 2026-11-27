@@ -1,0 +1,117 @@
+extends layout
+
+block content
+  main#app(data-admin=isAdmin ? 'true' : 'false', data-principal=isPrincipal ? 'true' : 'false', data-username=username)
+    aside.sidebar
+      .sidebar-header
+        a.brand(href='/', aria-label='Inventário esportivo IFC Sombrio')
+          img.brand-mark(src='/images/logo-ifc.png', alt='')
+          span.brand-copy
+            strong IFC Sombrio
+            small Inventário esportivo
+        button#sidebar-toggle.sidebar-toggle(type='button', aria-label='Recolher menu lateral', aria-expanded='true', title='Recolher menu lateral')
+          svg(viewBox='0 0 24 24', aria-hidden='true', focusable='false')
+            path(d='m14.5 5-7 7 7 7')
+      .sidebar-label Navegação
+      nav.category-nav(aria-label='Categorias do inventário')
+        each category in categories
+          button.category-link(type='button', data-category=category, class=category === 'Geral' ? 'active' : '')
+            span.category-icon(aria-hidden='true')
+            span.category-name= category
+            span.category-count
+        if isAdmin
+          a.category-create(href='/admin/categories/new', title='Cadastrar nova categoria')
+            span.category-create-icon(aria-hidden='true')
+              svg(viewBox='0 0 24 24', focusable='false')
+                path(d='M12 5v14M5 12h14')
+            span.category-create-label Nova categoria
+      .sidebar-footer
+        span.status-dot
+        span Inventário atualizado
+
+    section.workspace
+      header.topbar
+        .topbar-actions
+          label.search-box
+            span.search-icon(aria-hidden='true') ⌕
+            input#search(type='search', placeholder='Buscar item, marca ou modelo...', aria-label='Buscar no inventário')
+            span.search-shortcut Ctrl K
+          if isAdmin
+            span.user-chip
+              span.avatar= username.slice(0, 1).toUpperCase()
+              span= username
+            if isPrincipal
+              a.button.button-quiet#manage-admins(href='/admin/admins/new') Administradores
+            button.button.button-quiet#logout(type='button') Sair
+          else
+            button.button.button-quiet#login-open(type='button') Acesso administrativo
+
+      .page-content
+        .page-heading
+          .heading-copy
+            p.eyebrow IFC CAMPUS SOMBRIO
+            h1#page-title Geral
+            p#page-description Consulte os materiais esportivos disponíveis no campus.
+          .heading-actions
+            button.button.button-outline#export(type='button')
+              span(aria-hidden='true') ↓
+              |  Exportar planilha
+            if isAdmin
+              a.button.button-primary#add-item(href='/admin/items/new')
+                span(aria-hidden='true') +
+                |  Novo item
+
+        section.summary-grid(aria-label='Resumo do inventário')
+          article.summary-card
+            span.summary-icon.summary-icon-green(aria-hidden='true') ◫
+            .summary-copy
+              span.summary-label Itens cadastrados
+              strong#total-items.summary-value 0
+          article.summary-card
+            span.summary-icon.summary-icon-blue(aria-hidden='true') ◉
+            .summary-copy
+              span.summary-label Categorias
+              strong#total-categories.summary-value= categories.length - 1
+          article.summary-card
+            span.summary-icon.summary-icon-amber(aria-hidden='true') !
+            .summary-copy
+              span.summary-label Itens danificados
+              strong#damaged-items.summary-value 0
+
+        section.inventory-section
+          .table-heading
+            .table-heading-copy
+              h2 Lista de materiais
+              p#result-count 0 itens
+            span.table-context#table-context Todos os materiais
+          .table-frame
+            table#inventory-table
+              thead
+                tr#table-head
+              tbody#table-body
+          .empty-state#empty-state
+            span.empty-state-icon(aria-hidden='true') ◫
+            h3 Nenhum item por aqui
+            p Os materiais desta categoria aparecerão aqui quando forem cadastrados.
+            if isAdmin
+              a.button.button-primary#empty-add(href='/admin/items/new') Cadastrar primeiro item
+
+        footer.page-footer
+          span Sistema feito pelo melhor bolsista de todos os tempos!!
+          span ass: Filipe Augustinho Sebastião
+
+    dialog#login-dialog.modal
+      form#login-form.modal-card
+        button.modal-close(type='button', data-close='login-dialog', aria-label='Fechar') ×
+        img.modal-mark(src='/images/logo-ifc.png', alt='Instituto Federal Catarinense — Campus Sombrio')
+        p.eyebrow PAINEL RESTRITO
+        h2 Acesso administrativo
+        p.modal-description Entre com sua conta de administrador para gerenciar o inventário.
+        label.form-label(for='login-username') Usuário
+        input#login-username.form-input(name='username', autocomplete='username', required, maxlength='40')
+        label.form-label(for='login-password') Senha
+        input#login-password.form-input(name='password', type='password', autocomplete='current-password', required)
+        p.form-error#login-error(role='alert')
+        button.button.button-primary.button-wide(type='submit') Entrar
+
+    p.toast#toast(role='status', aria-live='polite')

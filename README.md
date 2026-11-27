@@ -1,1 +1,36 @@
-# Invent-rio-Esporte-IFC-Sombrio
+# Inventário esportivo — IFC Sombrio
+
+Aplicação web para consultar e administrar os materiais esportivos do campus. O inventário começa vazio; nenhum item é criado automaticamente.
+
+## Executar
+
+Requer Node.js e npm. Instale as dependências e inicie o servidor:
+
+```sh
+npm install
+npm start
+```
+
+Configure o arquivo `.env` com a URI de conexão do MongoDB antes de iniciar. As variáveis necessárias são `MONGODB_URI` e, opcionalmente, `MONGODB_DB`. Se o resolvedor DNS local não encontrar o registro SRV do Atlas, configure `MONGODB_DNS_SERVERS` com um resolvedor acessível (por exemplo, `1.1.1.1`). O exemplo `.env.example` mostra o formato sem credenciais.
+
+O site estará disponível em `http://localhost:3000`. Os itens e administradores são armazenados nas coleções `items` e `admins` do banco configurado.
+
+## Criar o administrador principal
+
+Em um terminal interativo, como o terminal integrado do VS Code, execute:
+
+```sh
+npm run admin:create
+```
+
+O comando solicita um nome de usuário e uma senha duas vezes. A senha não aparece no terminal e deve ter pelo menos 8 caracteres. O usuário aceita letras, números, ponto, hífen e sublinhado. Esse comando só pode criar o primeiro administrador principal; ele não substitui nem altera contas existentes.
+
+Depois de entrar pelo botão **Acesso administrativo**, administradores usam telas próprias para cadastrar e editar itens e podem adicionar categorias pelo menu lateral. O administrador principal também pode criar outras contas administrativas em uma tela restrita. Não há cadastro público.
+
+No cadastro ou na edição de um item, administradores podem anexar uma foto por arquivo ou usar a câmera do celular. São aceitos JPEG, PNG e WEBP de até 5 MB; a foto pode ser substituída ou removida durante a edição.
+
+## Dados
+
+As credenciais ficam apenas no `.env`, que é ignorado pelo Git; não compartilhe esse arquivo. Se as coleções do MongoDB estiverem vazias e os arquivos antigos `data/admins.json` ou `data/items.json` existirem, o servidor os importa uma única vez e preserva os arquivos locais. Senhas de administradores são armazenadas com hash e salt. As sessões administrativas expiram após oito horas e são invalidadas ao reiniciar o servidor.
+
+As planilhas são exportadas por categoria em CSV com codificação UTF-8, separador compatível com planilhas em português e cabeçalhos adequados para importação no Excel e em aplicativos similares.

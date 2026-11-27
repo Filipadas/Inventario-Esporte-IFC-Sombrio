@@ -1,0 +1,21 @@
+extends layout
+
+block content
+  main.admin-page
+    section.admin-panel.admin-panel-narrow(aria-labelledby='admin-title')
+      a.admin-back(href='/') ← Voltar ao inventário
+      .admin-panel-heading
+        p.eyebrow GERENCIAR INVENTÁRIO
+        h1#admin-title Cadastrar categoria
+        p A nova categoria ficará disponível no menu e no cadastro de itens.
+      form#admin-category-form
+        label.form-label(for='new-category-name') Nome da categoria
+        input#new-category-name.form-input(name='name', minlength='2', maxlength='40', autocomplete='off', placeholder='Ex.: Atletismo', required)
+        p.form-hint Use entre 2 e 40 caracteres.
+        p.form-error#admin-form-error(role='alert')
+        p.form-success#admin-form-success(role='status', aria-live='polite')
+        .admin-form-actions
+          a.button.button-outline(href='/') Cancelar
+          button.button.button-primary(type='submit') Cadastrar categoria
+block pageScripts
+  script(src='/javascripts/admin-forms.js', defer)
