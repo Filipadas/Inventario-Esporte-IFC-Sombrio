@@ -37,4 +37,4 @@ No cadastro ou na edição de um item, administradores podem anexar uma foto por
 
 As credenciais ficam apenas no `.env`, que é ignorado pelo Git; não compartilhe esse arquivo. Se as coleções do MongoDB estiverem vazias e os arquivos antigos `data/admins.json` ou `data/items.json` existirem, o servidor os importa uma única vez e preserva os arquivos locais. Senhas de administradores são armazenadas com hash e salt. As sessões administrativas expiram após oito horas e são invalidadas ao reiniciar o servidor.
 
-As planilhas são exportadas por categoria em CSV com codificação UTF-8, separador compatível com planilhas em português e cabeçalhos adequados para importação no Excel e em aplicativos similares.
+As planilhas são exportadas por categoria em XLSX. A primeira linha traz o título do inventário da categoria com texto branco sobre fundo azul escuro; a segunda linha contém os nomes dos campos em azul, branco e negrito. As colunas são dimensionadas automaticamente e todo o texto é centralizado.

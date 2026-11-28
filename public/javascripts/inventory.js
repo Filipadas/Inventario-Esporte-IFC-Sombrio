@@ -480,40 +480,31 @@
     return Object.fromEntries(new FormData(form).entries());
   }
 
-  function downloadSpreadsheet() {
-    var exportColumns = state.category === 'Geral'
-      ? columns
-      : columns.filter(function(column) { return column.key !== 'category'; });
-    var rows = [exportColumns.map(function(column) { return column.label; })];
-    var exportedItems = state.category === 'Geral'
-      ? state.items
-      : state.items.filter(function(item) { return item.category === state.category; });
+  async function downloadSpreadsheet() {
+    try {
+      var response = await fetch('/api/export?category=' + encodeURIComponent(state.category));
+      if (!response.ok) {
+        var result = await response.json().catch(function() { return {}; });
+        throw new Error(result.error || 'Não foi possível exportar a planilha.');
+      }
 
-    exportedItems.forEach(function(item) {
-      rows.push(exportColumns.map(function(column) {
-        var value = displayValue(item[column.key]);
-        if (/^[=+\-@]/.test(value)) {
-          value = "'" + value;
-        }
-        return '"' + value.replace(/"/g, '""') + '"';
-      }));
-    });
-
-    var csv = '\uFEFF' + rows.map(function(row) { return row.join(';'); }).join('\r\n');
-    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    var link = document.createElement('a');
-    var url = URL.createObjectURL(blob);
-    var fileName = state.category.toLocaleLowerCase('pt-BR')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
-    link.href = url;
-    link.download = 'inventario-' + fileName + '.csv';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      var blob = await response.blob();
+      var fileName = state.category.toLocaleLowerCase('pt-BR')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = 'inventario-' + fileName + '.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    } catch (error) {
+      showToast(error.message);
+    }
   }
 
   document.querySelectorAll('.category-link').forEach(function(link) {

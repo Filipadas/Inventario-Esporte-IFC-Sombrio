@@ -2,6 +2,7 @@ var crypto = require('crypto');
 var express = require('express');
 var auth = require('../lib/auth');
 var multer = require('multer');
+var spreadsheet = require('../lib/spreadsheet');
 var storage = require('../lib/storage');
 
 var router = express.Router();
@@ -102,6 +103,24 @@ router.get('/items/:id/image', asyncHandler(async function(req, res) {
 
   res.set('X-Content-Type-Options', 'nosniff');
   res.type(image.contentType).send(image.data);
+}));
+
+router.get('/export', asyncHandler(async function(req, res) {
+  var selectedCategory = req.query.category;
+  var availableCategories = await storage.getCategories();
+  if (selectedCategory && !availableCategories.includes(selectedCategory)) {
+    return res.status(400).json({ error: 'Categoria inválida.' });
+  }
+
+  var category = selectedCategory && selectedCategory !== 'Geral' ? selectedCategory : 'Geral';
+  var items = await storage.getItems(category);
+  var buffer = await spreadsheet.createSpreadsheetBuffer(category, items);
+
+  res.set({
+    'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'Content-Disposition': 'attachment; filename="inventario-' + spreadsheet.fileSlug(category) + '.xlsx"'
+  });
+  res.send(buffer);
 }));
 
 router.post('/items', auth.requireAdmin, uploadSingleImage, validateImage, asyncHandler(async function(req, res) {
