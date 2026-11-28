@@ -6,6 +6,12 @@ html
     meta(name='theme-color', content='#f7f8f6')
     link(rel='icon', type='image/png', href='/images/logo-ifc.png')
     title= title + ' | IFC Sombrio'
+    script.
+      var savedTheme = localStorage.getItem('ifc-inventory-theme');
+      document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light';
+      if (savedTheme === 'dark') {
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#141a16');
+      }
     link(rel='stylesheet', href='/stylesheets/style.css')
   body
     block content

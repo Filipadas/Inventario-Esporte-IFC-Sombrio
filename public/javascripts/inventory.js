@@ -1,4 +1,23 @@
 (function() {
+  var themeToggle = document.getElementById('theme-toggle');
+  if (themeToggle) {
+    themeToggle.setAttribute(
+      'aria-checked',
+      String(document.documentElement.dataset.theme === 'dark')
+    );
+    themeToggle.addEventListener('click', function() {
+      var isDark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+      themeToggle.setAttribute('aria-checked', String(isDark));
+      localStorage.setItem('ifc-inventory-theme', isDark ? 'dark' : 'light');
+
+      var themeColor = document.querySelector('meta[name="theme-color"]');
+      if (themeColor) {
+        themeColor.setAttribute('content', isDark ? '#141a16' : '#f7f8f6');
+      }
+    });
+  }
+
   var app = document.getElementById('app');
   if (!app) {
     return;
@@ -8,7 +27,8 @@
   var state = {
     category: 'Geral',
     items: [],
-    query: ''
+    query: '',
+    selectedId: null
   };
   var requestedCategory = new URLSearchParams(window.location.search).get('categoria');
   if (requestedCategory && Array.prototype.some.call(
@@ -66,20 +86,130 @@
     return response.json();
   }
 
-  function visibleItems() {
-    var items = state.category === 'Geral'
-      ? state.items
-      : state.items.filter(function(item) { return item.category === state.category; });
-    var query = state.query.trim().toLocaleLowerCase('pt-BR');
-    if (!query) {
-      return items;
+  var searchFieldWeights = {
+    item: 1,
+    brand: 0.95,
+    model: 0.95,
+    category: 0.8,
+    notes: 0.7,
+    location: 0.7
+  };
+  var minimumMatchScore = 0.55;
+
+  function normalizeText(value) {
+    return String(value == null ? '' : value)
+      .toLocaleLowerCase('pt-BR')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function searchTerms(query) {
+    return normalizeText(query).split(' ').filter(function(term) {
+      return term.length > 1;
+    });
+  }
+
+  function editDistance(left, right) {
+    if (left === right) {
+      return 0;
+    }
+    if (!left.length) {
+      return right.length;
+    }
+    if (!right.length) {
+      return left.length;
     }
 
-    return items.filter(function(item) {
-      return columns.some(function(column) {
-        return String(item[column.key] || '').toLocaleLowerCase('pt-BR').includes(query);
-      });
+    var previous = Array.from({ length: right.length + 1 }, function(_, index) {
+      return index;
     });
+    for (var i = 1; i <= left.length; i += 1) {
+      var current = [i];
+      for (var j = 1; j <= right.length; j += 1) {
+        current[j] = Math.min(
+          previous[j] + 1,
+          current[j - 1] + 1,
+          previous[j - 1] + (left[i - 1] === right[j - 1] ? 0 : 1)
+        );
+      }
+      previous = current;
+    }
+    return previous[right.length];
+  }
+
+  function textSimilarity(term, candidate) {
+    if (!candidate) {
+      return 0;
+    }
+    if (candidate === term) {
+      return 1;
+    }
+    if (candidate.indexOf(term) === 0) {
+      return 0.95;
+    }
+    if (candidate.indexOf(term) !== -1) {
+      return 0.85;
+    }
+    if (term.indexOf(candidate) !== -1) {
+      return 0.7;
+    }
+    if (Math.abs(term.length - candidate.length) > 2) {
+      return 0;
+    }
+    return 1 - editDistance(term, candidate) / Math.max(term.length, candidate.length);
+  }
+
+  function scoreItem(item, terms) {
+    var fields = Object.keys(searchFieldWeights);
+    var total = 0;
+
+    for (var t = 0; t < terms.length; t += 1) {
+      var term = terms[t];
+      var termScore = 0;
+      for (var f = 0; f < fields.length; f += 1) {
+        var field = fields[f];
+        var value = normalizeText(item[field]);
+        var candidates = [value].concat(value.split(' ').filter(Boolean));
+        for (var c = 0; c < candidates.length; c += 1) {
+          var score = textSimilarity(term, candidates[c]) * searchFieldWeights[field];
+          if (score > termScore) {
+            termScore = score;
+          }
+        }
+      }
+      total += Math.min(termScore, 1);
+    }
+    return total / terms.length;
+  }
+
+  function searchPool() {
+    return state.category === 'Geral'
+      ? state.items
+      : state.items.filter(function(item) { return item.category === state.category; });
+  }
+
+  function rankedMatches(terms) {
+    if (!terms.length) {
+      return [];
+    }
+
+    return searchPool()
+      .map(function(item) {
+        return { item: item, score: scoreItem(item, terms) };
+      })
+      .filter(function(match) { return match.score >= minimumMatchScore; })
+      .sort(function(left, right) { return right.score - left.score; });
+  }
+
+  function visibleItems() {
+    var terms = searchTerms(state.query);
+    if (!terms.length) {
+      return searchPool();
+    }
+    return rankedMatches(terms).map(function(match) { return match.item; });
   }
 
   function displayValue(value) {
@@ -93,6 +223,104 @@
     }
     cell.textContent = displayValue(value);
     return cell;
+  }
+
+  function hideSearchPreview() {
+    var preview = document.getElementById('search-preview');
+    preview.hidden = true;
+    preview.disabled = false;
+    preview.dataset.itemId = '';
+    preview.replaceChildren();
+  }
+
+  function renderSearchPreview() {
+    var preview = document.getElementById('search-preview');
+    var terms = searchTerms(state.query);
+    if (!terms.length) {
+      hideSearchPreview();
+      return;
+    }
+
+    var bestMatch = rankedMatches(terms)[0];
+    if (!bestMatch) {
+      preview.hidden = false;
+      preview.disabled = true;
+      preview.dataset.itemId = '';
+      preview.classList.add('search-preview-empty');
+      preview.replaceChildren();
+      var emptyMessage = document.createElement('span');
+      emptyMessage.textContent = 'Nenhum item semelhante encontrado.';
+      preview.appendChild(emptyMessage);
+      return;
+    }
+
+    var item = bestMatch.item;
+    preview.hidden = false;
+    preview.disabled = false;
+    preview.dataset.itemId = item.id;
+    preview.classList.remove('search-preview-empty');
+    preview.setAttribute('aria-label', 'Localizar ' + displayValue(item.item));
+    preview.replaceChildren();
+
+    var image;
+    if (item.imageContentType) {
+      image = document.createElement('img');
+      image.className = 'search-preview-image';
+      image.src = '/api/items/' + encodeURIComponent(item.id) + '/image';
+      image.alt = '';
+    } else {
+      image = document.createElement('span');
+      image.className = 'search-preview-placeholder';
+      image.setAttribute('aria-hidden', 'true');
+      image.textContent = '◫';
+    }
+
+    var copy = document.createElement('span');
+    copy.className = 'search-preview-copy';
+    var label = document.createElement('span');
+    label.className = 'search-preview-label';
+    label.textContent = 'Item mais semelhante';
+    var name = document.createElement('span');
+    name.className = 'search-preview-name';
+    name.textContent = displayValue(item.item);
+    var metaParts = [displayValue(item.brand), displayValue(item.model), displayValue(item.category)]
+      .filter(function(part) { return part !== '—'; });
+    var meta = document.createElement('span');
+    meta.className = 'search-preview-meta';
+    meta.textContent = metaParts.join(' · ') || 'Sem detalhes cadastrados';
+    copy.appendChild(label);
+    copy.appendChild(name);
+    copy.appendChild(meta);
+
+    var hint = document.createElement('span');
+    hint.className = 'search-preview-hint';
+    hint.setAttribute('aria-hidden', 'true');
+    hint.textContent = '↵ Ver';
+
+    preview.appendChild(image);
+    preview.appendChild(copy);
+    preview.appendChild(hint);
+  }
+
+  function selectSearchMatch() {
+    var preview = document.getElementById('search-preview');
+    var id = preview.dataset.itemId;
+    if (!id) {
+      return;
+    }
+    var item = state.items.find(function(candidate) { return candidate.id === id; });
+    if (!item) {
+      return;
+    }
+    state.query = item.item;
+    state.selectedId = item.id;
+    document.getElementById('search').value = item.item;
+    render();
+    hideSearchPreview();
+    var row = document.querySelector('#table-body tr.item-selected');
+    if (row && typeof row.scrollIntoView === 'function') {
+      row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
   }
 
   function updateCounts() {
@@ -138,6 +366,9 @@
 
     filteredItems.forEach(function(item) {
       var row = document.createElement('tr');
+      if (state.selectedId === item.id) {
+        row.classList.add('item-selected');
+      }
       shownColumns.forEach(function(column) {
         var cell = createCell(item[column.key]);
         if (column.key === 'item') {
@@ -224,6 +455,7 @@
   async function loadItems() {
     state.items = await request('/api/items');
     render();
+    renderSearchPreview();
   }
 
   function openDialog(id) {
@@ -307,7 +539,9 @@
     link.addEventListener('click', function() {
       state.category = link.dataset.category;
       state.query = '';
+      state.selectedId = null;
       document.getElementById('search').value = '';
+      hideSearchPreview();
       render();
     });
 
@@ -322,10 +556,31 @@
     sidebarToggle.title = label;
   });
 
-  document.getElementById('search').addEventListener('input', function(event) {
+  var searchInput = document.getElementById('search');
+  var searchPreview = document.getElementById('search-preview');
+
+  searchInput.addEventListener('input', function(event) {
     state.query = event.target.value;
+    state.selectedId = null;
     renderTable();
+    renderSearchPreview();
   });
+
+  searchInput.addEventListener('keydown', function(event) {
+    if (event.key === 'Enter' && !searchPreview.hidden && !searchPreview.disabled) {
+      event.preventDefault();
+      selectSearchMatch();
+    } else if (event.key === 'Escape' && searchInput.value) {
+      event.preventDefault();
+      searchInput.value = '';
+      state.query = '';
+      state.selectedId = null;
+      renderTable();
+      hideSearchPreview();
+    }
+  });
+
+  searchPreview.addEventListener('click', selectSearchMatch);
 
   document.getElementById('export').addEventListener('click', downloadSpreadsheet);
   var loginOpen = document.getElementById('login-open');

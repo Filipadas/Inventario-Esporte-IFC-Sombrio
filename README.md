@@ -15,6 +15,10 @@ Configure o arquivo `.env` com a URI de conexão do MongoDB antes de iniciar. As
 
 O site estará disponível em `http://localhost:3000`. Os itens e administradores são armazenados nas coleções `items` e `admins` do banco configurado.
 
+A chave **Modo escuro** na barra superior alterna o tema e mantém a preferência neste navegador.
+
+A barra de busca encontra itens mesmo com erros de digitação ou sem acentos. Enquanto você digita, um cartão mostra o item mais semelhante; clique nele (ou pressione Enter) para localizar o item na tabela, e use Esc para limpar a busca.
+
 ## Criar o administrador principal
 
 Em um terminal interativo, como o terminal integrado do VS Code, execute:
