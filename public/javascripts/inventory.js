@@ -188,9 +188,16 @@
   }
 
   function searchPool() {
-    return state.category === 'Geral'
-      ? state.items
-      : state.items.filter(function(item) { return item.category === state.category; });
+    if (state.category === 'Geral') {
+      return state.items;
+    }
+    if (state.category === 'Danificados') {
+      return state.items.filter(function(item) { return item.category === 'Danificados'; });
+    }
+    return state.items.filter(function(item) {
+      return item.category === state.category ||
+        (item.category === 'Danificados' && item.sourceCategory === state.category);
+    });
   }
 
   function rankedMatches(terms) {
@@ -207,23 +214,25 @@
   }
 
   function sortItems(items) {
-    if (!state.sortKey) {
-      return items;
-    }
-
-    var direction = state.sortDirection === 'desc' ? -1 : 1;
-    var key = state.sortKey;
-    return items.slice().sort(function(left, right) {
-      if (key === 'quantity') {
-        var leftNumber = Number(left[key]);
-        var rightNumber = Number(right[key]);
-        if (!Number.isNaN(leftNumber) && !Number.isNaN(rightNumber)) {
-          return (leftNumber - rightNumber) * direction;
+    var sorted = items.slice();
+    if (state.sortKey) {
+      var direction = state.sortDirection === 'desc' ? -1 : 1;
+      var key = state.sortKey;
+      sorted.sort(function(left, right) {
+        if (key === 'quantity') {
+          var leftNumber = Number(left[key]);
+          var rightNumber = Number(right[key]);
+          if (!Number.isNaN(leftNumber) && !Number.isNaN(rightNumber)) {
+            return (leftNumber - rightNumber) * direction;
+          }
         }
-      }
-      var leftText = String(left[key] || '').toLocaleLowerCase('pt-BR');
-      var rightText = String(right[key] || '').toLocaleLowerCase('pt-BR');
-      return leftText.localeCompare(rightText, 'pt-BR', { numeric: true, sensitivity: 'base' }) * direction;
+        var leftText = String(left[key] || '').toLocaleLowerCase('pt-BR');
+        var rightText = String(right[key] || '').toLocaleLowerCase('pt-BR');
+        return leftText.localeCompare(rightText, 'pt-BR', { numeric: true, sensitivity: 'base' }) * direction;
+      });
+    }
+    return sorted.sort(function(left, right) {
+      return Number(left.category === 'Danificados') - Number(right.category === 'Danificados');
     });
   }
 
@@ -246,6 +255,35 @@
     }
     cell.textContent = displayValue(value);
     return cell;
+  }
+
+  function createActionButton(item, action, label, iconPath) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'row-action-button row-action-' + action;
+    button.dataset.itemAction = action;
+    button.dataset.itemId = item.id;
+    button.title = label;
+    button.setAttribute('aria-label', label + ' ' + displayValue(item.item));
+
+    button.appendChild(createActionIcon(iconPath));
+    return button;
+  }
+
+  function createActionIcon(iconPath) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', iconPath);
+    svg.appendChild(path);
+    return svg;
   }
 
   function hideSearchPreview() {
@@ -348,15 +386,24 @@
 
   function updateCounts() {
     document.getElementById('total-items').textContent = state.items.length;
-    document.getElementById('damaged-items').textContent = state.items.filter(function(item) {
+    var damagedItems = state.items.filter(function(item) {
       return item.category === 'Danificados';
-    }).length;
+    });
+    document.getElementById('damaged-items').textContent = damagedItems.reduce(function(total, item) {
+      var quantity = Number(item.quantity);
+      return total + (Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 0);
+    }, 0);
 
     Array.prototype.forEach.call(document.querySelectorAll('.category-link'), function(link) {
       var category = link.dataset.category;
       var count = category === 'Geral'
         ? state.items.length
-        : state.items.filter(function(item) { return item.category === category; }).length;
+        : state.items.filter(function(item) {
+          return item.category === category ||
+            (category !== 'Danificados' &&
+              item.category === 'Danificados' &&
+              item.sourceCategory === category);
+        }).length;
       link.querySelector('.category-count').textContent = count;
     });
   }
@@ -396,6 +443,9 @@
 
     filteredItems.forEach(function(item) {
       var row = document.createElement('tr');
+      if (item.category === 'Danificados') {
+        row.classList.add('damaged-item-row');
+      }
       if (state.selectedId === item.id) {
         row.classList.add('item-selected');
       }
@@ -427,20 +477,29 @@
 
       if (isAdmin) {
         var actionCell = document.createElement('td');
-        actionCell.className = 'row-actions';
+        actionCell.className = 'row-actions-cell';
+        var actions = document.createElement('div');
+        actions.className = 'row-actions';
+        var quantity = Number(item.quantity);
+        var hasValidQuantity = Number.isSafeInteger(quantity) && quantity >= 0;
+        var decreaseButton = createActionButton(item, 'decrease', 'Diminuir quantidade', 'M5 12h14');
+        decreaseButton.disabled = hasValidQuantity && quantity === 0;
+        var damageButton = createActionButton(item, 'damage', 'Marcar unidade como danificada', 'M12 3 22 20H2z M12 9v5 M12 17h.01');
+        damageButton.disabled = item.category === 'Danificados' || (hasValidQuantity && quantity === 0);
+        var increaseButton = createActionButton(item, 'increase', 'Aumentar quantidade', 'M12 5v14 M5 12h14');
+        var deleteButton = createActionButton(item, 'delete', 'Excluir item', 'M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6 M10 11v5 M14 11v5');
         var editButton = document.createElement('a');
         editButton.href = '/admin/items/' + encodeURIComponent(item.id) + '/edit';
-        editButton.className = 'text-button';
-        editButton.textContent = 'Editar';
+        editButton.className = 'row-action-button row-action-edit';
+        editButton.title = 'Editar item';
         editButton.setAttribute('aria-label', 'Editar ' + displayValue(item.item));
-        actionCell.appendChild(editButton);
-        var deleteButton = document.createElement('button');
-        deleteButton.type = 'button';
-        deleteButton.className = 'text-button text-button-danger';
-        deleteButton.dataset.delete = item.id;
-        deleteButton.textContent = 'Excluir';
-        deleteButton.setAttribute('aria-label', 'Excluir ' + displayValue(item.item));
-        actionCell.appendChild(deleteButton);
+        editButton.appendChild(createActionIcon('M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z'));
+        actions.appendChild(increaseButton);
+        actions.appendChild(decreaseButton);
+        actions.appendChild(damageButton);
+        actions.appendChild(editButton);
+        actions.appendChild(deleteButton);
+        actionCell.appendChild(actions);
         row.appendChild(actionCell);
       }
 
@@ -735,15 +794,47 @@
     });
 
     document.getElementById('table-body').addEventListener('click', async function(event) {
-      var deleteId = event.target.dataset.delete;
-      if (deleteId && window.confirm('Tem certeza de que deseja excluir este item?')) {
-        try {
-          await request('/api/items/' + encodeURIComponent(deleteId), { method: 'DELETE' });
-          await loadItems();
+      var button = event.target.closest('[data-item-action]');
+      if (!button || button.disabled) {
+        return;
+      }
+
+      var item = state.items.find(function(candidate) {
+        return candidate.id === button.dataset.itemId;
+      });
+      if (!item) {
+        return;
+      }
+
+      var action = button.dataset.itemAction;
+      if (action === 'delete' && !window.confirm('Tem certeza de que deseja excluir este item?')) {
+        return;
+      }
+      if (action === 'damage' &&
+          !window.confirm('Mover uma unidade de "' + displayValue(item.item) + '" para a lista de danificados?')) {
+        return;
+      }
+
+      button.disabled = true;
+      try {
+        if (action === 'delete') {
+          await request('/api/items/' + encodeURIComponent(item.id), { method: 'DELETE' });
           showToast('Item excluído.');
-        } catch (error) {
-          showToast(error.message);
+        } else {
+          await request('/api/items/' + encodeURIComponent(item.id) + '/quantity', {
+            method: 'PATCH',
+            body: JSON.stringify({ action: action })
+          });
+          showToast(action === 'damage'
+            ? 'Uma unidade foi movida para Danificados.'
+            : action === 'increase'
+              ? 'Quantidade aumentada.'
+              : 'Quantidade diminuída.');
         }
+        await loadItems();
+      } catch (error) {
+        showToast(error.message);
+        button.disabled = false;
       }
     });
   }

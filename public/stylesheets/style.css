@@ -922,9 +922,75 @@ tbody tr.item-selected td {
   border-color: #cfe2d4;
 }
 
+.row-actions-cell {
+  white-space: nowrap;
+}
+
 .row-actions {
   display: flex;
-  gap: 11px;
+  align-items: center;
+  gap: 5px;
+}
+
+.row-action-button,
+.row-edit-link {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #466252;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+
+.row-action-button svg,
+.row-edit-link svg {
+  width: 16px;
+  height: 16px;
+}
+
+.row-action-button:hover:not(:disabled),
+.row-edit-link:hover {
+  border-color: #d7e3da;
+  background: #f0f5f1;
+}
+
+.row-action-button:disabled {
+  cursor: not-allowed;
+  opacity: .4;
+}
+
+.row-action-damage {
+  color: #a55337;
+}
+
+.row-action-delete {
+  color: #a34a44;
+}
+
+.damaged-item-row td {
+  border-top-color: #e9b5b5;
+  background: #fff0f0;
+  color: #754040;
+}
+
+.damaged-item-row td.item-name {
+  color: #742d2d;
+}
+
+.damaged-item-row td.category-cell {
+  color: #973d3d;
+}
+
+.damaged-item-row .item-thumbnail {
+  border-color: #e8bbbb;
+  background: #ffe4e4;
 }
 
 .text-button {
@@ -1883,6 +1949,41 @@ textarea.form-input {
 
 :root[data-theme='dark'] .text-button-danger {
   color: #f09a91;
+}
+
+:root[data-theme='dark'] .row-action-button,
+:root[data-theme='dark'] .row-edit-link {
+  color: #c1d1c5;
+}
+
+:root[data-theme='dark'] .row-action-button:hover:not(:disabled),
+:root[data-theme='dark'] .row-edit-link:hover {
+  border-color: #4a5c4f;
+  background: #2b382f;
+}
+
+:root[data-theme='dark'] .row-action-damage {
+  color: #e9ab85;
+}
+
+:root[data-theme='dark'] .row-action-delete {
+  color: #f09a91;
+}
+
+:root[data-theme='dark'] .damaged-item-row td {
+  border-top-color: #784b4b;
+  background: #422b2c;
+  color: #e5c4c4;
+}
+
+:root[data-theme='dark'] .damaged-item-row td.item-name,
+:root[data-theme='dark'] .damaged-item-row td.category-cell {
+  color: #f0baba;
+}
+
+:root[data-theme='dark'] .damaged-item-row .item-thumbnail {
+  border-color: #784b4b;
+  background: #513335;
 }
 
 :root[data-theme='dark'] .empty-state-icon {

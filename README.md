@@ -17,6 +17,8 @@ O site estará disponível em `http://localhost:3000`. Os itens e administradore
 
 A chave **Modo escuro** na barra superior alterna o tema e mantém a preferência neste navegador.
 
+Administradores podem ajustar a quantidade diretamente na lista. Ao marcar uma unidade como danificada, ela é retirada da quantidade disponível e registrada na categoria **Danificados**; a linha danificada também aparece no fim da lista geral e da categoria de origem, destacada em vermelho. As planilhas Excel seguem a mesma ordem e destaque.
+
 A barra de busca encontra itens mesmo com erros de digitação ou sem acentos. Enquanto você digita, um cartão mostra o item mais semelhante; clique nele (ou pressione Enter) para localizar o item na tabela, e use Esc para limpar a busca. O botão **Ordenar por** permite escolher o campo e a direção da ordenação da tabela, com a opção **Padrão** para voltar à ordem original.
 
 ## Criar o administrador principal
