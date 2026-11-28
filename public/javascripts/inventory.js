@@ -784,12 +784,21 @@
   });
 
   if (isAdmin) {
-    document.getElementById('logout').addEventListener('click', async function() {
+    document.getElementById('logout').addEventListener('click', function() {
+      setFormError('logout-error', '');
+      openDialog('logout-dialog');
+    });
+
+    document.getElementById('logout-confirm').addEventListener('click', async function(event) {
+      var button = event.currentTarget;
+      button.disabled = true;
       try {
         await request('/auth/logout', { method: 'POST' });
         window.location.reload();
       } catch (error) {
-        showToast(error.message);
+        setFormError('logout-error', error.message);
+      } finally {
+        button.disabled = false;
       }
     });
 

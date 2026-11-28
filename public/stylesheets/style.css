@@ -1130,6 +1130,22 @@ tbody tr.item-selected td {
   background: #f3f5f3;
 }
 
+.logout-confirmation {
+  gap: 12px;
+}
+
+.logout-confirmation .modal-description {
+  margin-bottom: 0;
+}
+
+.logout-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 5px;
+}
+
 .form-label {
   margin: 3px 0 0;
   color: #46534a;

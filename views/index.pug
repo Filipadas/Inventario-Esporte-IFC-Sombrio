@@ -135,4 +135,16 @@ block content
         p.form-error#login-error(role='alert')
         button.button.button-primary.button-wide(type='submit') Entrar
 
+    if isAdmin
+      dialog#logout-dialog.modal(aria-labelledby='logout-title', aria-describedby='logout-description')
+        .modal-card.logout-confirmation
+          button.modal-close(type='button', data-close='logout-dialog', aria-label='Fechar') ×
+          p.eyebrow SESSÃO ADMINISTRATIVA
+          h2#logout-title Tem certeza que deseja sair da conta?
+          p#logout-description.modal-description Você precisará entrar novamente para gerenciar o inventário.
+          p.form-error#logout-error(role='alert', aria-live='polite')
+          .logout-actions
+            button.button.button-outline(type='button', data-close='logout-dialog') Continuar conectado
+            button.button.button-primary#logout-confirm(type='button') Sair da conta
+
     p.toast#toast(role='status', aria-live='polite')
