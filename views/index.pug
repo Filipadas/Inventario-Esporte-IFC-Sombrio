@@ -50,8 +50,8 @@ block content
             span.user-chip
               span.avatar= username.slice(0, 1).toUpperCase()
               span= username
-            if isPrincipal
-              a.button.button-quiet#manage-admins(href='/admin/admins/new') Administradores
+            if isAdmin
+              a.button.button-quiet#manage-admins(href='/admin/admins') Administradores
             button.button.button-quiet#logout(type='button') Sair
           else
             button.button.button-quiet#login-open(type='button') Acesso administrativo

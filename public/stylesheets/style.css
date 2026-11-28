@@ -1184,6 +1184,74 @@ textarea.form-input {
   line-height: 1.5;
 }
 
+.admin-accounts-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.admin-accounts-toolbar p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.admin-accounts-frame {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.admin-accounts-table {
+  min-width: 520px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-accounts-table th {
+  padding: 10px 13px;
+  background: var(--green-pale);
+  color: var(--green-dark);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.admin-accounts-table td {
+  padding: 12px 13px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.admin-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.admin-role-tag,
+.admin-current-account {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--green-pale);
+  color: var(--green-dark);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-current-account {
+  background: #f1f3f1;
+  color: var(--muted);
+}
+
 .form-error {
   min-height: 14px;
   margin: 0;
@@ -1385,6 +1453,11 @@ textarea.form-input {
 
   .admin-panel {
     padding: 22px 18px;
+  }
+
+  .admin-accounts-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .page-heading {
@@ -1762,6 +1835,10 @@ textarea.form-input {
 :root[data-theme='dark'] .admin-current-account {
   background: #2b382f;
   color: #c5d2c8;
+}
+
+:root[data-theme='dark'] .admin-accounts-table th {
+  color: #a9d5b5;
 }
 
 :root[data-theme='dark'] .form-error {

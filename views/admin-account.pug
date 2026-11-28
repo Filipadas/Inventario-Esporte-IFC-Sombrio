@@ -3,7 +3,7 @@ extends layout
 block content
   main.admin-page
     section.admin-panel.admin-panel-narrow(aria-labelledby='admin-title')
-      a.admin-back(href='/') ← Voltar ao inventário
+      a.admin-back(href='/admin/admins') ← Voltar à lista de administradores
       .admin-panel-heading
         p.eyebrow ACESSO RESTRITO
         h1#admin-title Criar administrador
@@ -20,7 +20,7 @@ block content
         p.form-error#admin-form-error(role='alert')
         p.form-success#admin-form-success(role='status', aria-live='polite')
         .admin-form-actions
-          a.button.button-outline(href='/') Cancelar
+          a.button.button-outline(href='/admin/admins') Cancelar
           button.button.button-primary(type='submit') Criar administrador
 block pageScripts
   script(src='/javascripts/admin-forms.js', defer)

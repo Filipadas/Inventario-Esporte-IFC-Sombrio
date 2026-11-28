@@ -29,7 +29,7 @@ npm run admin:create
 
 O comando solicita um nome de usuário e uma senha duas vezes. A senha não aparece no terminal e deve ter pelo menos 8 caracteres. O usuário aceita letras, números, ponto, hífen e sublinhado. Esse comando só pode criar o primeiro administrador principal; ele não substitui nem altera contas existentes.
 
-Depois de entrar pelo botão **Acesso administrativo**, administradores usam telas próprias para cadastrar e editar itens e podem adicionar categorias pelo menu lateral. O administrador principal também pode criar outras contas administrativas em uma tela restrita. Não há cadastro público.
+Depois de entrar pelo botão **Acesso administrativo**, administradores usam telas próprias para cadastrar e editar itens e podem adicionar categorias pelo menu lateral. O botão **Administradores** abre a lista de contas, onde qualquer administrador pode cadastrar novos acessos e remover outros administradores. A própria conta e o administrador principal ficam protegidos contra remoção. Não há cadastro público.
 
 No cadastro ou na edição de um item, administradores podem anexar uma foto por arquivo ou usar a câmera do celular. São aceitos JPEG, PNG e WEBP de até 5 MB; a foto pode ser substituída ou removida durante a edição.
 

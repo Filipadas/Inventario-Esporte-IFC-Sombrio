@@ -9,8 +9,8 @@ block content
         h1#admin-title Administradores
         p Consulte as contas administrativas, crie novos acessos ou remova contas existentes.
       .admin-accounts-toolbar
-        p Sua conta não pode ser removida enquanto você estiver conectado.
-        a.button.button-primary(href='/admin/admins/new') Criar administrador
+        p Sua conta e o administrador principal não podem ser removidos.
+        a.button.button-primary(href='/admin/admins/new') Cadastrar novo admin
       p.form-error#admin-list-error(role='alert', aria-live='polite')
       .admin-accounts-frame
         table.admin-accounts-table
@@ -31,6 +31,8 @@ block content
                 td.admin-account-actions
                   if admin.id === currentAdminId
                     span.admin-current-account Sua conta
+                  else if admin.principal
+                    span.admin-current-account Protegido
                   else
                     button.text-button.text-button-danger(type='button', data-delete-admin=admin.id, data-admin-username=admin.username) Remover
 block pageScripts

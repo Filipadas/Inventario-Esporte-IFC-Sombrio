@@ -135,7 +135,11 @@ router.delete('/items/:id', auth.requireAdmin, asyncHandler(async function(req, 
   res.status(204).end();
 }));
 
-router.post('/admins', auth.requirePrincipal, asyncHandler(async function(req, res, next) {
+router.get('/admins', auth.requireAdmin, asyncHandler(async function(req, res) {
+  res.json(await storage.getAdmins());
+}));
+
+router.post('/admins', auth.requireAdmin, asyncHandler(async function(req, res, next) {
   try {
     var admin = await auth.createAdmin(req.body.username, req.body.password, false);
     res.status(201).json({ username: admin.username });
@@ -147,6 +151,27 @@ router.post('/admins', auth.requirePrincipal, asyncHandler(async function(req, r
     }
     next(error);
   }
+}));
+
+router.delete('/admins/:id', auth.requireAdmin, asyncHandler(async function(req, res) {
+  var id = req.params.id;
+  if (id === req.admin.id) {
+    return res.status(400).json({ error: 'Você não pode remover a própria conta.' });
+  }
+
+  var target = await storage.getAdminById(id);
+  if (!target) {
+    return res.status(404).json({ error: 'Administrador não encontrado.' });
+  }
+  if (target.principal) {
+    return res.status(403).json({ error: 'O administrador principal não pode ser removido.' });
+  }
+  if (!await storage.deleteAdmin(id)) {
+    return res.status(404).json({ error: 'Administrador não encontrado.' });
+  }
+
+  auth.destroyAdminSessions(id);
+  res.status(204).end();
 }));
 
 router.post('/categories', auth.requireAdmin, asyncHandler(async function(req, res) {

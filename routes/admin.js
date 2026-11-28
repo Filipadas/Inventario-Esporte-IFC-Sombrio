@@ -45,11 +45,16 @@ router.get('/categories/new', auth.requireAdmin, function(req, res) {
   res.render('admin-category', { title: 'Cadastrar categoria' });
 });
 
-router.get('/admins/new', function(req, res) {
-  if (!req.admin.principal) {
-    return res.redirect('/');
-  }
+router.get('/admins', auth.requireAdmin, asyncHandler(async function(req, res) {
+  res.render('admin-admins', {
+    title: 'Administradores',
+    admins: await storage.getAdmins(),
+    currentAdminId: req.admin.id,
+    username: req.admin.username
+  });
+}));
 
+router.get('/admins/new', auth.requireAdmin, function(req, res) {
   res.render('admin-account', {
     title: 'Criar administrador',
     username: req.admin.username
