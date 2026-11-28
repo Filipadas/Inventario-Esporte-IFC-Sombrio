@@ -28,7 +28,9 @@
     category: 'Geral',
     items: [],
     query: '',
-    selectedId: null
+    selectedId: null,
+    sortKey: null,
+    sortDirection: 'asc'
   };
   var requestedCategory = new URLSearchParams(window.location.search).get('categoria');
   if (requestedCategory && Array.prototype.some.call(
@@ -204,12 +206,33 @@
       .sort(function(left, right) { return right.score - left.score; });
   }
 
+  function sortItems(items) {
+    if (!state.sortKey) {
+      return items;
+    }
+
+    var direction = state.sortDirection === 'desc' ? -1 : 1;
+    var key = state.sortKey;
+    return items.slice().sort(function(left, right) {
+      if (key === 'quantity') {
+        var leftNumber = Number(left[key]);
+        var rightNumber = Number(right[key]);
+        if (!Number.isNaN(leftNumber) && !Number.isNaN(rightNumber)) {
+          return (leftNumber - rightNumber) * direction;
+        }
+      }
+      var leftText = String(left[key] || '').toLocaleLowerCase('pt-BR');
+      var rightText = String(right[key] || '').toLocaleLowerCase('pt-BR');
+      return leftText.localeCompare(rightText, 'pt-BR', { numeric: true, sensitivity: 'base' }) * direction;
+    });
+  }
+
   function visibleItems() {
     var terms = searchTerms(state.query);
-    if (!terms.length) {
-      return searchPool();
-    }
-    return rankedMatches(terms).map(function(match) { return match.item; });
+    var items = terms.length
+      ? rankedMatches(terms).map(function(match) { return match.item; })
+      : searchPool();
+    return sortItems(items);
   }
 
   function displayValue(value) {
@@ -355,6 +378,13 @@
       var heading = document.createElement('th');
       heading.scope = 'col';
       heading.textContent = column.label;
+      if (column.key === state.sortKey) {
+        var indicator = document.createElement('span');
+        indicator.className = 'sort-indicator';
+        indicator.setAttribute('aria-hidden', 'true');
+        indicator.textContent = state.sortDirection === 'asc' ? ' ↑' : ' ↓';
+        heading.appendChild(indicator);
+      }
       tableHead.appendChild(heading);
     });
     if (isAdmin) {
@@ -480,6 +510,98 @@
     return Object.fromEntries(new FormData(form).entries());
   }
 
+  var sortToggle = document.getElementById('sort-toggle');
+  var sortMenu = document.getElementById('sort-menu');
+
+  function sortLabel(key) {
+    if (!key) {
+      return 'Ordenar por';
+    }
+    var column = columns.find(function(entry) { return entry.key === key; });
+    return 'Ordenar: ' + (column ? column.label : key);
+  }
+
+  function syncSortMenu() {
+    document.getElementById('sort-label').textContent = sortLabel(state.sortKey);
+    document.querySelectorAll('.sort-option').forEach(function(button) {
+      var active = (button.dataset.sort || null) === state.sortKey;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-checked', String(active));
+      button.setAttribute('role', 'menuitemradio');
+    });
+    document.querySelectorAll('.sort-direction').forEach(function(button) {
+      var active = button.dataset.direction === state.sortDirection;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function setSortMenu(open) {
+    sortMenu.hidden = !open;
+    sortToggle.setAttribute('aria-expanded', String(open));
+  }
+
+  function setupSortControl() {
+    var options = document.getElementById('sort-options');
+    var choices = [{ key: '', label: 'Padrão' }].concat(columns);
+    choices.forEach(function(choice) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'sort-option';
+      button.dataset.sort = choice.key;
+      button.textContent = choice.label;
+      options.appendChild(button);
+    });
+
+    sortToggle.addEventListener('click', function() {
+      setSortMenu(sortMenu.hidden);
+    });
+
+    options.addEventListener('click', function(event) {
+      var button = event.target.closest('[data-sort]');
+      if (!button) {
+        return;
+      }
+      state.sortKey = button.dataset.sort || null;
+      if (!state.sortKey) {
+        state.sortDirection = 'asc';
+      }
+      syncSortMenu();
+      renderTable();
+      setSortMenu(false);
+      sortToggle.focus();
+    });
+
+    sortMenu.querySelectorAll('.sort-direction').forEach(function(button) {
+      button.addEventListener('click', function() {
+        state.sortDirection = button.dataset.direction;
+        if (!state.sortKey) {
+          state.sortKey = 'item';
+        }
+        syncSortMenu();
+        renderTable();
+        setSortMenu(false);
+        sortToggle.focus();
+      });
+    });
+
+    document.addEventListener('click', function(event) {
+      if (!sortMenu.hidden && !event.target.closest('.sort-control')) {
+        setSortMenu(false);
+      }
+    });
+
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && !sortMenu.hidden) {
+        event.preventDefault();
+        setSortMenu(false);
+        sortToggle.focus();
+      }
+    });
+
+    syncSortMenu();
+  }
+
   async function downloadSpreadsheet() {
     try {
       var response = await fetch('/api/export?category=' + encodeURIComponent(state.category));
@@ -561,6 +683,8 @@
     if (event.key === 'Enter' && !searchPreview.hidden && !searchPreview.disabled) {
       event.preventDefault();
       selectSearchMatch();
+    } else if (event.key === 'Escape' && !sortMenu.hidden) {
+      event.preventDefault();
     } else if (event.key === 'Escape' && searchInput.value) {
       event.preventDefault();
       searchInput.value = '';
@@ -641,10 +765,12 @@
   document.addEventListener('keydown', function(event) {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
+      setSortMenu(false);
       document.getElementById('search').focus();
     }
   });
 
+  setupSortControl();
   loadItems().catch(function(error) {
     showToast(error.message);
   });

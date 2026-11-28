@@ -63,6 +63,17 @@ block content
             h1#page-title Geral
             p#page-description Consulte os materiais esportivos disponíveis no campus.
           .heading-actions
+            .sort-control
+              button.button.button-outline#sort-toggle(type='button', aria-haspopup='true', aria-expanded='false', aria-controls='sort-menu')
+                span(aria-hidden='true') ↕
+                span#sort-label Ordenar por
+              .sort-menu#sort-menu(hidden)
+                p.sort-menu-title Ordenar por
+                .sort-menu-options#sort-options
+                .sort-menu-separator
+                .sort-menu-directions
+                  button.sort-direction(type='button', data-direction='asc', aria-pressed='true') ↑ Crescente
+                  button.sort-direction(type='button', data-direction='desc', aria-pressed='false') ↓ Decrescente
             button.button.button-outline#export(type='button')
               span(aria-hidden='true') ↓
               |  Exportar planilha
