@@ -1,0 +1,12 @@
+{
+  "watch": [
+    "app.js",
+    "bin",
+    "lib",
+    "routes",
+    "views",
+    "public"
+  ],
+  "ext": "js,json,pug,css",
+  "delay": 500
+}

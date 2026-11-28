@@ -1,0 +1,37 @@
+extends layout
+
+block content
+  main.admin-page
+    section.admin-panel(aria-labelledby='admin-title')
+      a.admin-back(href='/') ← Voltar ao inventário
+      .admin-panel-heading
+        p.eyebrow ACESSO RESTRITO
+        h1#admin-title Administradores
+        p Consulte as contas administrativas, crie novos acessos ou remova contas existentes.
+      .admin-accounts-toolbar
+        p Sua conta não pode ser removida enquanto você estiver conectado.
+        a.button.button-primary(href='/admin/admins/new') Criar administrador
+      p.form-error#admin-list-error(role='alert', aria-live='polite')
+      .admin-accounts-frame
+        table.admin-accounts-table
+          thead
+            tr
+              th Usuário
+              th Perfil
+              th Ações
+          tbody#admin-accounts-list
+            each admin in admins
+              tr
+                td= admin.username
+                td
+                  if admin.principal
+                    span.admin-role-tag Administrador principal
+                  else
+                    span.admin-role-tag Administrador
+                td.admin-account-actions
+                  if admin.id === currentAdminId
+                    span.admin-current-account Sua conta
+                  else
+                    button.text-button.text-button-danger(type='button', data-delete-admin=admin.id, data-admin-username=admin.username) Remover
+block pageScripts
+  script(src='/javascripts/admin-admins.js', defer)
